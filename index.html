@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>U-dege —— 隐私优先的 Windows 桌面浏览器</title>
+<meta name="description" content="U-dege 是隐私优先的 Windows 桌面浏览器：默认拦截广告与追踪器，闲置标签自动休眠，界面干净不打扰。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233B66FF'/%3E%3Cpath d='M16 7l7 2.2v6.1c0 4.2-2.9 7.3-7 9.7-4.1-2.4-7-5.5-7-9.7V9.2z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #101E3A;
+    --ink-2: #3D4C67;
+    --ink-3: #6B7A94;
+    --paper: #F4F7FC;
+    --surface: #FFFFFF;
+    --accent: #3B66FF;
+    --accent-deep: #1D3FBF;
+    --accent-soft: #EEF3FF;
+    --mint: #14B893;
+    --rose: #E5484D;
+    --line: #E4EAF4;
+    --shadow: 0 18px 50px -22px rgba(16, 30, 58, 0.28);
+    --radius: 16px;
+    --font: "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: "Cascadia Code", "Consolas", "SFMono-Regular", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* ---------- 顶部导航 ---------- */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(244, 247, 252, 0.82);
+    backdrop-filter: saturate(160%) blur(14px);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid rgba(228, 234, 244, 0.9);
+  }
+  .nav__inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand__mark { width: 30px; height: 30px; flex: none; }
+  .brand__name {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .brand__name small {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+    margin-left: 8px;
+    display: inline-block;
+    vertical-align: 1px;
+  }
+  .nav__cta {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    padding: 9px 18px;
+    border-radius: 999px;
+    transition: background .18s ease, transform .18s ease;
+  }
+  .nav__cta:hover { background: var(--accent-deep); transform: translateY(-1px); }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(58% 72% at 12% -4%, rgba(59, 102, 255, 0.11), transparent 62%),
+      radial-gradient(46% 60% at 92% 8%, rgba(20, 184, 147, 0.10), transparent 60%),
+      var(--paper);
+  }
+  .hero__grid {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 84px 28px 96px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 56px;
+    align-items: center;
+  }
+  .hero__text { max-width: 560px; }
+  .hero h1 {
+    margin: 0 0 20px;
+    font-size: clamp(38px, 5.4vw, 60px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .hero h1 .u {
+    background: linear-gradient(100deg, var(--accent), #6E8BFF 55%, var(--mint));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lede {
+    margin: 0 0 30px;
+    font-size: 17px;
+    color: var(--ink-2);
+    max-width: 48ch;
+  }
+  .ctas { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 700;
+    padding: 14px 26px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn--primary {
+    color: #fff;
+    background: var(--accent);
+    box-shadow: 0 14px 30px -14px rgba(59, 102, 255, 0.7);
+  }
+  .btn--primary:hover { background: var(--accent-deep); }
+  .btn--ghost {
+    color: var(--ink);
+    background: var(--surface);
+    border-color: var(--line);
+  }
+  .btn--ghost:hover { border-color: #c7d4ea; }
+  .trust {
+    margin-top: 24px;
+    font-size: 13.5px;
+    color: var(--ink-3);
+    display: flex;
+    gap: 8px 18px;
+    flex-wrap: wrap;
+  }
+  .trust span { display: inline-flex; align-items: center; gap: 6px; }
+  .trust svg { width: 14px; height: 14px; flex: none; }
+
+  /* ---------- Hero 面板：拦截中的追踪器 ---------- */
+  .shield {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(228, 234, 244, 0.9);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow: hidden;
+  }
+  .shield__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .shield__title { font-weight: 700; font-size: 14.5px; display: flex; align-items: center; gap: 9px; }
+  .shield__pulse {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--mint);
+    box-shadow: 0 0 0 0 rgba(20, 184, 147, 0.55);
+    animation: pulse 2.4s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(20, 184, 147, 0.55); }
+    70% { box-shadow: 0 0 0 8px rgba(20, 184, 147, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(20, 184, 147, 0); }
+  }
+  .shield__count { font-size: 12.5px; color: var(--ink-3); font-family: var(--mono); }
+  .shield__list { padding: 8px 0; }
+  .shield-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 20px;
+  }
+  .shield-row__domain {
+    font-family: var(--mono);
+    font-size: 13.5px;
+    color: var(--ink-2);
+    position: relative;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .shield-row__domain::after {
+    content: "";
+    position: absolute;
+    left: -2%;
+    top: 50%;
+    width: 0;
+    height: 1.5px;
+    background: var(--rose);
+    transform: translateY(-50%);
+  }
+  .shield-row__tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-3);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 2px 9px;
+    border-radius: 999px;
+    opacity: 0;
+    transform: translateX(6px);
+    transition: opacity .25s ease, transform .25s ease, color .25s ease, background .25s ease, border-color .25s ease;
+  }
+  .shield-row.is-blocked .shield-row__domain { color: var(--ink-3); }
+  .shield-row.is-blocked .shield-row__domain::after {
+    animation: strike .5s ease forwards;
+  }
+  .shield-row.is-blocked .shield-row__tag {
+    opacity: 1;
+    transform: translateX(0);
+    color: var(--rose);
+    background: #FDEEEF;
+    border-color: #F6D3D5;
+  }
+  @keyframes strike {
+    from { width: 0; }
+    to { width: 104%; }
+  }
+  .shield__foot {
+    padding: 13px 20px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .shield__foot svg { width: 13px; height: 13px; flex: none; color: var(--mint); }
+
+  /* ---------- 通用段落 ---------- */
+  .section { padding: 88px 0; }
+  .section--tint { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .section__head { max-width: 640px; margin-bottom: 48px; }
+  .section__head h2 {
+    margin: 0 0 14px;
+    font-size: clamp(27px, 3.4vw, 38px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .section__head p { margin: 0; color: var(--ink-2); font-size: 16px; }
+
+  /* ---------- 亮点 ---------- */
+  .spotlights { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .spotlight {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .spotlight h3 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+  .spotlight p { margin: 8px 0 0; color: var(--ink-2); font-size: 15px; }
+
+  /* 睡眠标签 mock */
+  .mock { border-radius: 12px; background: var(--paper); border: 1px solid var(--line); padding: 16px; }
+  .mock__tabs { display: flex; flex-direction: column; gap: 8px; }
+  .mock-tab {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--line);
+    font-size: 13px; color: var(--ink-2);
+  }
+  .mock-tab .dot { width: 8px; height: 8px; border-radius: 50%; background: #D7E0F0; flex: none; }
+  .mock-tab.is-asleep { color: var(--ink-3); background: #F0F3F9; }
+  .mock-tab.is-asleep .dot { background: #B9C6DB; }
+  .mock-tab.is-asleep .moon { margin-left: auto; font-size: 12px; opacity: .7; }
+  .mock-tab .bar { margin-left: auto; width: 46px; height: 6px; border-radius: 3px; background: #E8EEF8; }
+  .mock-tab.is-asleep .bar { width: 24px; }
+
+  /* 标签分组 mock */
+  .mock__groups { display: flex; flex-direction: column; gap: 8px; }
+  .mock-group { border-radius: 9px; border: 1px solid var(--line); overflow: hidden; }
+  .mock-group__head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px; font-size: 12.5px; font-weight: 700; color: #fff;
+    background: var(--accent);
+  }
+  .mock-group__head .fold { margin-left: auto; font-size: 11px; opacity: .85; }
+  .mock-group__body { display: flex; gap: 8px; padding: 10px 12px; background: var(--surface); }
+  .mock-group__body .chip {
+    flex: 1; height: 30px; border-radius: 7px;
+    background: var(--paper); border: 1px solid var(--line);
+  }
+  .mock-group--green .mock-group__head { background: var(--mint); }
+
+  /* ---------- 功能清单（hairline 行） ---------- */
+  .featlist { border-top: 1px solid var(--line); }
+  .feat-row {
+    display: flex; align-items: flex-start; gap: 22px;
+    padding: 24px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .feat-row__icon {
+    width: 40px; height: 40px; flex: none;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .feat-row__icon svg { width: 20px; height: 20px; }
+  .feat-row__text { max-width: 700px; }
+  .feat-row__text h4 { margin: 0; font-size: 16.5px; font-weight: 700; }
+  .feat-row__text p { margin: 4px 0 0; color: var(--ink-2); font-size: 14.5px; }
+
+  /* ---------- 下载区 ---------- */
+  .download { padding: 96px 0; }
+  .download__head { text-align: left; max-width: 640px; margin-bottom: 44px; }
+  .download__head h2 {
+    margin: 0 0 12px;
+    font-size: clamp(30px, 4vw, 44px);
+    font-weight: 800; letter-spacing: -0.02em;
+  }
+  .download__head p { margin: 0; color: var(--ink-2); font-size: 16px; }
+  .dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .dl-card {
+    position: relative;
+    display: flex; flex-direction: column; gap: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 30px;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .dl-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: #cdd9ec; }
+  .dl-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+  .dl-card__icon {
+    width: 46px; height: 46px; flex: none; border-radius: 12px;
+    background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dl-card__icon svg { width: 24px; height: 24px; }
+  .dl-card__icon--mint { background: #E7F8F4; color: var(--mint); }
+  .dl-card h3 { margin: 0; font-size: 21px; font-weight: 800; }
+  .dl-card p { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+  .dl-card__meta {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 13px; color: var(--ink-3);
+  }
+  .size {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .dl-card__btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    margin-top: auto;
+    font-family: var(--font);
+    font-size: 15.5px; font-weight: 700;
+    padding: 13px 22px; border-radius: 999px;
+    color: #fff; background: var(--accent);
+    border: 1px solid transparent; cursor: pointer;
+    transition: background .18s ease, transform .18s ease;
+  }
+  .dl-card__btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+  .dl-card__btn--mint { background: var(--mint); }
+  .dl-card__btn--mint:hover { background: #0e9d7d; }
+  .dl-note { margin-top: 26px; font-size: 13px; color: var(--ink-3); max-width: 620px; }
+
+  /* ---------- 页脚 ---------- */
+  .footer {
+    border-top: 1px solid var(--line);
+    padding: 34px 0;
+    background: var(--surface);
+  }
+  .footer__inner {
+    max-width: 1120px; margin: 0 auto; padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .footer__brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; }
+  .footer__brand svg { width: 20px; height: 20px; }
+  .footer__meta { color: var(--ink-3); font-size: 13px; }
+
+  /* ---------- 动效入场（仅首屏一次） ---------- */
+  .reveal { opacity: 0; transform: translateY(16px); }
+  .loaded .reveal { animation: rise .7s cubic-bezier(.22,.7,.3,1) forwards; }
+  .loaded .reveal--d1 { animation-delay: .06s; }
+  .loaded .reveal--d2 { animation-delay: .18s; }
+  .loaded .reveal--d3 { animation-delay: .3s; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  :focus-visible { outline: 3px solid rgba(59, 102, 255, .5); outline-offset: 2px; border-radius: 6px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .reveal { opacity: 1; transform: none; }
+    .shield-row__domain::after { display: none; }
+    .shield-row__tag { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 860px) {
+    .hero__grid { grid-template-columns: 1fr; padding: 56px 24px 72px; gap: 40px; }
+    .spotlights { grid-template-columns: 1fr; }
+    .dl-grid { grid-template-columns: 1fr; }
+    .section { padding: 64px 0; }
+    .download { padding: 72px 0; }
+    .brand__name small { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<nav class="nav">
+  <div class="nav__inner">
+    <div class="brand">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#3B66FF"/>
+        <path d="M16 7l7 2.2v6.1c0 4.2-2.9 7.3-7 9.7-4.1-2.4-7-5.5-7-9.7V9.2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand__name">U-dege<small>隐私优先浏览器</small></span>
+    </div>
+    <a class="nav__cta" href="#download">下载</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero">
+  <div class="hero__grid">
+    <div class="hero__text">
+      <h1 class="reveal">浏览，<br>就该<span class="u">安静又干净</span></h1>
+      <p class="lede reveal reveal--d1">U-dege 是隐私优先的 Windows 桌面浏览器。它默认拦下广告与追踪器、让闲置标签自动休眠，只把网页的本来面目还给你。</p>
+      <div class="ctas reveal reveal--d2">
+        <a class="btn btn--primary" href="#download">下载 U-dege
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v9M4.5 8L8 11.5 11.5 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn--ghost" href="#features">看看它怎么做</a>
+      </div>
+      <div class="trust reveal reveal--d3">
+        <span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l5.5 1.7v4.2c0 3-1.9 5.3-5.5 7.1C4.4 12.7 2.5 10.4 2.5 7.4V3.2z" stroke="#14B893" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 8.1l1.7 1.7 3.1-3.4" stroke="#14B893" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>本机拦截，规则不出设备</span>
+        <span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.4" stroke="#3B66FF" stroke-width="1.4"/><path d="M8 3.5V8l3 2" stroke="#3B66FF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>免费使用，无账号</span>
+        <span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.6" stroke="#3B66FF" stroke-width="1.4"/><path d="M5 5.5h6M5 8h4" stroke="#3B66FF" stroke-width="1.4" stroke-linecap="round"/></svg>Windows 10 / 11 · x64</span>
+      </div>
+    </div>
+
+    <div class="shield reveal reveal--d2">
+      <div class="shield__head">
+        <span class="shield__title"><span class="shield__pulse"></span>正在拦下的追踪器</span>
+        <span class="shield__count" id="shield-count">0 已拦截</span>
+      </div>
+      <div class="shield__list" id="shield-list">
+        <div class="shield-row"><span class="shield-row__domain">doubleclick.net</span><span class="shield-row__tag">已拦截</span></div>
+        <div class="shield-row"><span class="shield-row__domain">google-analytics.com</span><span class="shield-row__tag">已拦截</span></div>
+        <div class="shield-row"><span class="shield-row__domain">facebook.net</span><span class="shield-row__tag">已拦截</span></div>
+        <div class="shield-row"><span class="shield-row__domain">scorecardresearch.com</span><span class="shield-row__tag">已拦截</span></div>
+        <div class="shield-row"><span class="shield-row__domain">criteo.com</span><span class="shield-row__tag">已拦截</span></div>
+        <div class="shield-row"><span class="shield-row__domain">taboola.com</span><span class="shield-row__tag">已拦截</span></div>
+      </div>
+      <div class="shield__foot">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 8.5l4 4 8-9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        这些脚本还没来得及加载，就已经被挡在页面外
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- 功能：亮点 -->
+<main>
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section__head">
+        <h2>它不吵你，只做该做的事</h2>
+        <p>后台的活儿，悄悄干完；留给你的，只有更快、更清爽的网页。</p>
+      </div>
+
+      <div class="spotlights">
+        <article class="spotlight">
+          <div class="mock">
+            <div class="mock__tabs">
+              <div class="mock-tab"><span class="dot"></span>正在读的文章<span class="bar"></span></div>
+              <div class="mock-tab"><span class="dot"></span>稍后要看的视频<span class="bar"></span></div>
+              <div class="mock-tab is-asleep"><span class="dot"></span>三天前的文档<span class="moon">🌙 已休眠</span></div>
+            </div>
+          </div>
+          <div>
+            <h3>睡眠标签</h3>
+            <p>后台标签闲置约 5 分钟自动休眠，把内存还给系统。点一下立刻唤醒，接着上次的地方继续。</p>
+          </div>
+        </article>
+
+        <article class="spotlight">
+          <div class="mock">
+            <div class="mock__groups">
+              <div class="mock-group">
+                <div class="mock-group__head">工作 <span class="fold">▾</span></div>
+                <div class="mock-group__body"><span class="chip"></span><span class="chip"></span><span class="chip"></span></div>
+              </div>
+              <div class="mock-group mock-group--green">
+                <div class="mock-group__head">旅行 <span class="fold">▾</span></div>
+                <div class="mock-group__body"><span class="chip"></span><span class="chip"></span></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>标签页分组</h3>
+            <p>把相关标签收进一组，上色、命名、折叠。几十个标签页，也能一眼找到想要的。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint">
+    <div class="wrap">
+      <div class="section__head">
+        <h2>还有这些顺手的地方</h2>
+      </div>
+      <div class="featlist">
+        <div class="feat-row">
+          <div class="feat-row__icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 2.2v5.4c0 4.2-2.9 7.5-7 9.9-4.1-2.4-7-5.7-7-9.9V5.2z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="feat-row__text">
+            <h4>广告与追踪器拦截</h4>
+            <p>默认开启，广告、追踪脚本和盗版站点一起挡掉；想放行某个站点，随时单独关。</p>
+          </div>
+        </div>
+        <div class="feat-row">
+          <div class="feat-row__icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 6.5a7 7 0 0113.8 2.5A4.5 4.5 0 0119 18H7a4 4 0 01-.4-8A6 6 0 015 6.5z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5L16 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="feat-row__text">
+            <h4>下载管理</h4>
+            <p>可暂停、可续传；进度在工具栏圆环和下载面板里一眼看清，改目录也顺手。</p>
+          </div>
+        </div>
+        <div class="feat-row">
+          <div class="feat-row__icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4h16v16H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4 8l1.5-4M20 8l-1.5-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+          <div class="feat-row__text">
+            <h4>鼠标手势</h4>
+            <p>按住右键一划：←后退 →前进 ↑新建标签 ↓关闭标签 ↑↓刷新，全在指尖。</p>
+          </div>
+        </div>
+        <div class="feat-row">
+          <div class="feat-row__icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6L7.1 18l.9-5.5-4-3.9 5.5-.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></div>
+          <div class="feat-row__text">
+            <h4>收藏夹与会话恢复</h4>
+            <p>收藏的页面随手找回；退出后重新打开，自动还原上次的标签页。</p>
+          </div>
+        </div>
+        <div class="feat-row">
+          <div class="feat-row__icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+          <div class="feat-row__text">
+            <h4>多搜索引擎</h4>
+            <p>必应、百度、谷歌任选，地址栏直接搜，不用先打开搜索页。</p>
+          </div>
+        </div>
+        <div class="feat-row">
+          <div class="feat-row__icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="3.2" rx="1.4" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="15.8" width="18" height="3.2" rx="1.4" stroke="currentColor" stroke-width="1.7"/></svg></div>
+          <div class="feat-row__text">
+            <h4>标签栏左右随心</h4>
+            <p>标签栏放左边还是顶上，你说了算；折叠、悬停展开也都支持。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 下载区 -->
+  <section class="download" id="download">
+    <div class="wrap">
+      <div class="download__head">
+        <h2>下载 U-dege</h2>
+        <p>两个版本，同一套干净体验。均为 Windows 10 / 11（x64），当前版本 0.2.0。</p>
+      </div>
+
+      <div class="dl-grid">
+        <article class="dl-card">
+          <div class="dl-card__top">
+            <div class="dl-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11M7.5 10.5L12 15l4.5-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v1.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <div>
+              <h3>安装版</h3>
+              <p>双击安装，自动创建开始菜单和桌面图标，日常使用选这个。</p>
+            </div>
+          </div>
+          <div class="dl-card__meta">
+            <span class="size">约 116 MB</span>
+            <span>U-dege-Setup-0.2.0.exe</span>
+          </div>
+          <a class="dl-card__btn" href="https://github.com/lin-boke/u-dege/releases/download/v0.2.0/U-dege-Setup-0.2.0.exe" download>下载安装版</a>
+        </article>
+
+        <article class="dl-card">
+          <div class="dl-card__top">
+            <div class="dl-card__icon dl-card__icon--mint">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11M7.5 10.5L12 15l4.5-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v1.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <div>
+              <h3>便携版</h3>
+              <p>解压即用，不写系统、不留痕，适合放 U 盘随身带。</p>
+            </div>
+          </div>
+          <div class="dl-card__meta">
+            <span class="size">约 147 MB</span>
+            <span>U-dege-0.2.0-portable.zip</span>
+          </div>
+          <a class="dl-card__btn dl-card__btn--mint" href="https://github.com/lin-boke/u-dege/releases/download/v0.2.0/U-dege-0.2.0-portable.zip" download>下载便携版</a>
+        </article>
+      </div>
+
+      <p class="dl-note">下载后双击运行即可。U-dege 完全免费、无需登录；所有拦截都在本机完成，浏览数据不上传任何服务器。</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer__inner">
+    <div class="footer__brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#3B66FF"/><path d="M16 7l7 2.2v6.1c0 4.2-2.9 7.3-7 9.7-4.1-2.4-7-5.5-7-9.7V9.2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+      U-dege
+    </div>
+    <div class="footer__meta">隐私优先 · 免费使用 · 版本 0.2.0</div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    // 首屏入场动画（只播一次）
+    window.addEventListener('load', function () {
+      document.body.classList.add('loaded');
+    });
+
+    // 拦截面板的「追踪器打叉」循环
+    var hosts = [
+      'doubleclick.net', 'google-analytics.com', 'facebook.net',
+      'scorecardresearch.com', 'criteo.com', 'taboola.com',
+      'amazon-adsystem.com', 'googlesyndication.com', 'crwdcntrl.net',
+      'adservice.google.com', 'outbrain.com', 'pubmatic.com'
+    ];
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.shield-row'));
+    var countEl = document.getElementById('shield-count');
+    var blocked = 0;
+    var idx = 0;
+
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function strikeOne() {
+      var row = rows[idx % rows.length];
+      idx += 1;
+      var host = hosts[Math.floor(Math.random() * hosts.length)];
+      row.querySelector('.shield-row__domain').textContent = host;
+      row.classList.remove('is-blocked');
+      void row.offsetWidth; // 强制重排，重新触发动画
+      row.classList.add('is-blocked');
+      blocked += 1;
+      if (countEl) countEl.textContent = blocked + ' 已拦截';
+    }
+
+    if (!reduced && rows.length) {
+      strikeOne();
+      setInterval(strikeOne, 900);
+    } else if (countEl) {
+      countEl.textContent = '12 已拦截';
+    }
+  })();
+</script>
+</body>
+</html>
